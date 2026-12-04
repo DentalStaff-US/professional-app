@@ -20,7 +20,7 @@ import {
 	twoFactorTable
 } from '$lib/server/database/drizzle-schemas';
 import { ac, roles } from '$lib/permissions';
-import { EmailService } from '$lib/server/email/emailService';
+import { sendAuthEmail } from '$lib/server/email/authEmail';
 import { BASE_URL } from '$lib/config/constants';
 import { reportSessionEvent } from '$lib/server/auditReport';
 
@@ -88,7 +88,7 @@ export const auth = betterAuth({
 			verify: async ({ hash, password }) => new Argon2id().verify(hash, password)
 		},
 		sendResetPassword: async ({ user, url }) => {
-			await new EmailService().sendEmail({
+			await sendAuthEmail({
 				to: [{ email: user.email }],
 				subject: 'Reset your password',
 				html: `<p>We received a request to reset your password.</p>
@@ -114,7 +114,7 @@ export const auth = betterAuth({
 	},
 	emailVerification: {
 		sendVerificationEmail: async ({ user, url }) => {
-			await new EmailService().sendEmail({
+			await sendAuthEmail({
 				to: [{ email: user.email }],
 				subject: 'Verify your email address',
 				html: `<p>Welcome to Dental Temps Staffing Solutions.</p>
@@ -140,7 +140,7 @@ export const auth = betterAuth({
 		twoFactor(),
 		emailOTP({
 			async sendVerificationOTP({ email, otp }) {
-				await new EmailService().sendEmail({
+				await sendAuthEmail({
 					to: [{ email }],
 					subject: 'Your verification code',
 					html: `<p>Your one-time verification code is:</p><p style="font-size:20px"><strong>${otp}</strong></p>`
