@@ -5,7 +5,7 @@ export const TABS = [
 	{ href: '/my-shifts', label: 'Shifts', icon: CalendarDays, match: ['/my-shifts', '/permanent', '/company'] },
 	{ href: '/calendar', label: 'Calendar', icon: Calendar, match: ['/calendar'] },
 	{ href: '/inbox', label: 'Inbox', icon: Inbox, match: ['/inbox'] },
-	{ href: '/settings', label: 'Me', icon: User, match: ['/settings', '/timesheets'] }
+	{ href: '/settings', label: 'Me', icon: User, match: ['/settings', '/timesheets', '/wages'] }
 ];
 
 const under = (pathname: string, prefix: string) =>
@@ -32,6 +32,7 @@ const INNER_PAGES: { pattern: RegExp; title: string; back: string }[] = [
 	{ pattern: /^\/inbox\/[^/]+/, title: 'Conversation', back: '/inbox' },
 	{ pattern: /^\/timesheets\/[^/]+/, title: 'Timesheet', back: '/timesheets' },
 	{ pattern: /^\/timesheets$/, title: 'Timesheets', back: '/settings' },
+	{ pattern: /^\/wages$/, title: 'Wages', back: '/settings' },
 	{ pattern: /^\/settings\/support\/[^/]+/, title: 'Support ticket', back: '/settings/support' },
 	{ pattern: /^\/settings\/edit-profile/, title: 'Edit profile', back: '/settings' },
 	{ pattern: /^\/settings\/resume/, title: 'Resume', back: '/settings' },
