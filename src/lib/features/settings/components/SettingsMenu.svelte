@@ -13,7 +13,8 @@
 		ShieldCheck,
 		Sparkles,
 		SquareAsterisk,
-		UserCog
+		UserCog,
+		Wallet
 	} from 'lucide-svelte';
 	import Page from '$dtss/Page.svelte';
 	import { affiliateLink, type AffiliateStatus } from '$features/dashboard/quickLinks';
@@ -35,6 +36,7 @@
 
 	const WORK = [
 		{ href: '/timesheets', icon: Clock, label: 'Timesheets', desc: 'Submit your hours and review past timesheets' },
+		{ href: '/wages', icon: Wallet, label: 'Wages', desc: "What you're owed and what you've been paid" },
 		{ href: '/settings/availability', icon: CalendarCheck, label: 'Availability', desc: 'Days you can work and days off' }
 	];
 	const PROFILE = [

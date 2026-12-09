@@ -7,6 +7,7 @@ import { superValidate } from 'sveltekit-superforms/server';
 import { fetchAdmin, ADMIN_LOAD_ERROR_MESSAGE } from '$lib/server/fetchAdmin';
 import { claimShift } from '$features/shifts/server/claim';
 import { resolveJobIntentRedirect } from '$lib/server/jobIntentRedirect';
+import type { ProWagesSummary } from '$features/wages';
 
 export const load = async (event) => {
 	// Return to the public job they clicked "apply" on, if any and if eligible.
@@ -35,7 +36,7 @@ export const load = async (event) => {
 	}
 	const token = generateToken(user.id);
 
-	const [workdaysRes, timesheetsRes, requisitionsRes, affiliateRes, profileRes, disciplinesRes] = await Promise.all([
+	const [workdaysRes, timesheetsRes, requisitionsRes, affiliateRes, profileRes, disciplinesRes, wagesRes] = await Promise.all([
 		fetchAdmin<{ data: any[] }>('/api/external/getUpcomingWorkdaysForCandidate', { token }),
 		fetchAdmin<{ data: any[] }>('/api/external/timesheets/getPendingTimesheetsForUser', {
 			token
@@ -59,7 +60,9 @@ export const load = async (event) => {
 		// The referral card and the partner quick link. A failure only hides them.
 		fetchAdmin<AffiliateOverview>('/api/external/affiliate/overview', { token }),
 		fetchAdmin<{ completeAddress?: string | null; cellPhone?: string | null }>('/api/external/getCandidateProfile', { token }),
-		fetchAdmin<{ disciplines: any[] }>('/api/external/getCandidateDisciplines', { token })
+		fetchAdmin<{ disciplines: any[] }>('/api/external/getCandidateDisciplines', { token }),
+		// The Wages due card. A failure only hides it.
+		fetchAdmin<ProWagesSummary>('/api/external/wages', { token })
 	]);
 
 	return {
@@ -69,6 +72,7 @@ export const load = async (event) => {
 		// claimWorkdayShift was silently discarded.
 		claimForm: await superValidate(event, recurrenceDayClaimSchema),
 		affiliateStatus: affiliateRes.ok ? affiliateRes.data : null,
+		wages: wagesRes.ok ? wagesRes.data : null,
 		nudges: homeNudges({
 			profile: profileRes.ok ? profileRes.data : null,
 			disciplines: disciplinesRes.ok ? (disciplinesRes.data.disciplines ?? []) : []
