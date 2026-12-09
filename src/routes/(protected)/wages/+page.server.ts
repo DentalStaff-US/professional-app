@@ -1,15 +1,25 @@
-import { redirect } from '@sveltejs/kit';
-import { fetchAdmin, ADMIN_LOAD_ERROR_MESSAGE } from '$lib/server/fetchAdmin';
-import { generateToken } from '$lib/server/utils.js';
-import type { ProWagesSummary } from '$features/wages';
+import { isRedirect, redirect } from '@sveltejs/kit';
+import { api, handleApiError, unwrap } from '$lib/server/api';
+import { logger } from '$lib/server/logger';
 
-export const load = async ({ locals, url }) => {
-	const user = locals.user;
+const LOAD_ERROR = "We couldn't load your wages just now. Please try again in a moment.";
+
+export const load = async (event) => {
+	const user = event.locals.user;
 	if (!user) redirect(302, '/auth/sign-in');
 
-	const year = url.searchParams.get('year');
-	const res = await fetchAdmin<ProWagesSummary>(`/api/external/wages${year && /^\d{4}$/.test(year) ? `?year=${year}` : ''}`, {
-		token: generateToken(user.id)
-	});
-	return { wages: res.ok ? res.data : null, loadError: res.ok ? undefined : ADMIN_LOAD_ERROR_MESSAGE };
+	const raw = event.url.searchParams.get('year');
+	const year = raw && /^\d{4}$/.test(raw) ? Number(raw) : undefined;
+	try {
+		const wages = unwrap(await api(event, 'pro').GET('/payments/wages', { params: { query: { year } } }));
+		return { wages, loadError: undefined };
+	} catch (err) {
+		try {
+			await handleApiError(event, err); // WRONG_APP → redirect to their app
+		} catch (e) {
+			if (isRedirect(e)) throw e;
+		}
+		logger.error('wages load failed', { error: err, distinctId: user.id });
+		return { wages: null, loadError: LOAD_ERROR };
+	}
 };

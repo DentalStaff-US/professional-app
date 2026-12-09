@@ -7,7 +7,7 @@ import { superValidate } from 'sveltekit-superforms/server';
 import { fetchAdmin, ADMIN_LOAD_ERROR_MESSAGE } from '$lib/server/fetchAdmin';
 import { claimShift } from '$features/shifts/server/claim';
 import { resolveJobIntentRedirect } from '$lib/server/jobIntentRedirect';
-import type { ProWagesSummary } from '$features/wages';
+import { api, unwrap } from '$lib/server/api';
 
 export const load = async (event) => {
 	// Return to the public job they clicked "apply" on, if any and if eligible.
@@ -61,8 +61,11 @@ export const load = async (event) => {
 		fetchAdmin<AffiliateOverview>('/api/external/affiliate/overview', { token }),
 		fetchAdmin<{ completeAddress?: string | null; cellPhone?: string | null }>('/api/external/getCandidateProfile', { token }),
 		fetchAdmin<{ disciplines: any[] }>('/api/external/getCandidateDisciplines', { token }),
-		// The Wages due card. A failure only hides it.
-		fetchAdmin<ProWagesSummary>('/api/external/wages', { token })
+		// The Wages due card, from platform-api. A failure only hides it.
+		// (async so a missing PLATFORM_API_URL or key also just hides the card)
+		(async () => ({ ok: true as const, data: unwrap(await api(event, 'pro').GET('/payments/wages')) }))().catch(
+			() => ({ ok: false as const, data: null })
+		)
 	]);
 
 	return {

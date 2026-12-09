@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One week: each assignment with regular and overtime hours, the rate, and
 	// what it comes to, so the professional can check the sum themselves.
-	import { centsText, hoursText, paidOnText, type ProWageWeek } from '../types';
+	import { centsText, hoursText, paidOnText, weekLabel, type ProWageWeek } from '../types';
 
 	let { week }: { week: ProWageWeek } = $props();
 </script>
@@ -9,7 +9,7 @@
 <details class="group rounded-xl border bg-card shadow-card">
 	<summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 p-4">
 		<span class="min-w-0">
-			<span class="block font-bold">{week.weekLabel}</span>
+			<span class="block font-bold">{weekLabel(week.weekBeginDate)}</span>
 			<span class="block text-sm tabular-nums text-muted-foreground">
 				{hoursText(week.regularHours)} h regular{#if week.overtimeHours}{' '}· {hoursText(week.overtimeHours)} h overtime{/if}
 			</span>
@@ -27,11 +27,11 @@
 					<a href="/timesheets/{l.timesheetId}" class="shrink-0 font-bold text-primary-dark hover:underline">Timesheet</a>
 				</div>
 				<dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 tabular-nums text-muted-foreground">
-					<dt>Regular: {hoursText(l.regularHours)} h × {centsText(l.rate * 100)}</dt>
-					<dd class="text-right">{centsText(Math.round(l.regularHours * l.rate * 100))}</dd>
+					<dt>Regular: {hoursText(l.regularHours)} h × {centsText(l.rateCents)}</dt>
+					<dd class="text-right">{centsText(l.regularCents)}</dd>
 					{#if l.overtimeHours}
-						<dt>Overtime: {hoursText(l.overtimeHours)} h × {centsText(l.rate * 150)} (1.5×)</dt>
-						<dd class="text-right">{centsText(Math.round(l.overtimeHours * l.rate * 150))}</dd>
+						<dt>Overtime: {hoursText(l.overtimeHours)} h × {centsText(l.overtimeRateCents)} (1.5×)</dt>
+						<dd class="text-right">{centsText(l.overtimeCents)}</dd>
 					{/if}
 					{#if l.expensesCents}
 						<dt>Approved expenses</dt>
