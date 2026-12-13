@@ -3,19 +3,11 @@
 	import * as Form from '$lib/components/ui/form';
 	import * as Card from '$lib/components/ui/card';
 	import * as Alert from '$lib/components/ui/alert';
-	import { userSchema } from '$lib/config/zod-schemas';
+	import { signUpSchema } from '$lib/config/zod-schemas';
 	import type { SuperValidated } from 'sveltekit-superforms';
-	import { Loader2, AlertCircle } from 'lucide-svelte';
+	import { Loader2, AlertCircle, ChevronDown } from 'lucide-svelte';
 	import AuthShell from '$lib/components/auth/auth-shell.svelte';
 	import { page } from '$app/stores';
-
-	const signUpSchema = userSchema.pick({
-		firstName: true,
-		lastName: true,
-		email: true,
-		password: true,
-		terms: true
-	});
 
 	type SignUpSchema = typeof signUpSchema;
 
@@ -87,6 +79,28 @@
 						<Form.Validation />
 					</Form.Item>
 				</Form.Field>
+				{#if !data.referred}
+					<details class="group rounded-md border border-border">
+						<summary
+							class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden"
+						>
+							Were you referred? (optional)
+							<ChevronDown class="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+						</summary>
+						<div class="px-4 pb-4">
+							<Form.Field {config} name="referralCode">
+								<Form.Item>
+									<Form.Label>Referral code or partner's email</Form.Label>
+									<Form.Input autocomplete="off" autocapitalize="characters" maxlength={300} placeholder="e.g. ABCD2345" />
+									<Form.Description>
+										The code from your invite, or the email of the person who sent you. Leave it blank if no one did.
+									</Form.Description>
+									<Form.Validation />
+								</Form.Item>
+							</Form.Field>
+						</div>
+					</details>
+				{/if}
 				<Form.Field {config} name="terms">
 					<Form.Item
 						class="flex flex-row items-start space-x-3 space-y-0 rounded-md border border-border p-4"

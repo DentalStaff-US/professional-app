@@ -9,16 +9,8 @@ import { setError, superValidate } from 'sveltekit-superforms/server';
 import { auth } from '$lib/server/auth';
 import { APIError } from 'better-auth/api';
 
-import { userSchema } from '$lib/config/zod-schemas';
+import { signUpSchema } from '$lib/config/zod-schemas';
 import type { PageServerLoad, PageServerLoadEvent, RequestEvent } from './$types';
-
-const signUpSchema = userSchema.pick({
-	firstName: true,
-	lastName: true,
-	email: true,
-	password: true,
-	terms: true
-});
 
 export const load: PageServerLoad = async (event: PageServerLoadEvent) => {
 	if (event.locals.user) {
@@ -69,8 +61,9 @@ export const actions = {
 				}
 			});
 
-			// Attribute the affiliate referral, if any. This app owns no affiliate
-			// tables, so the write happens in dental-staff-app.
+			// Attribute the affiliate referral, if any: the ref cookie, else what they
+			// typed into "Referral code or partner's email" (dental-staff-app decides
+			// which wins). This app owns no affiliate tables, so the write happens there.
 			//
 			// The endpoint derives referredUserId from the JWT and never from the
 			// body, so this call can only ever attribute THIS user — it is
@@ -80,14 +73,17 @@ export const actions = {
 			// throwing, and a failed attribution must never fail a signup. The
 			// cookie is left in place so a retry is possible.
 			const referral = parseRefCookie(event.cookies.get(REF_COOKIE_NAME));
-			if (referral && signUpResult?.user?.id) {
-				const result = await fetchAdmin('/api/external/affiliate/attribute', {
+			const entered = form.data.referralCode || undefined;
+			let referralUnmatched = false;
+			if ((referral || entered) && signUpResult?.user?.id) {
+				const result = await fetchAdmin<{ unmatched?: boolean }>('/api/external/affiliate/attribute', {
 					method: 'POST',
 					token: generateToken(signUpResult.user.id),
-					body: { code: referral.code, referredRole: 'CANDIDATE' }
+					body: { code: referral?.code, entered, referredRole: 'CANDIDATE' }
 				});
 				if (result.ok) {
-					event.cookies.delete(REF_COOKIE_NAME, { path: '/' });
+					if (referral) event.cookies.delete(REF_COOKIE_NAME, { path: '/' });
+					referralUnmatched = Boolean(result.data?.unmatched);
 				} else {
 					console.error('affiliate attribution failed at signup', result);
 				}
@@ -102,7 +98,11 @@ export const actions = {
 			setFlash(
 				{
 					type: 'success',
-					message: 'Account created. Please check your email to verify your account.'
+					message: `Account created. Please check your email to verify your account.${
+						referralUnmatched
+							? " We couldn't match the referral code or email you entered. Your account is fine; ask the person who referred you to contact us and we'll link it."
+							: ''
+					}`
 				},
 				event
 			);
