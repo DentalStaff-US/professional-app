@@ -4,7 +4,7 @@
 	import { CheckCircle2, AlertCircle } from 'lucide-svelte';
 	import AuthShell from '$lib/components/auth/auth-shell.svelte';
 
-	export let data: { verifyError: string | null };
+	export let data: { verifyError: string | null; verifyErrorText: string | null };
 </script>
 
 <svelte:head><title>Email verified | DTSS Professionals</title></svelte:head>
@@ -15,10 +15,7 @@
 			{#if data.verifyError}
 				<AlertCircle class="mx-auto h-12 w-12 text-destructive" />
 				<Card.Title class="text-2xl">Verification problem</Card.Title>
-				<Card.Description>
-					This link may have expired or already been used. Request a new verification email and try
-					again.
-				</Card.Description>
+				<Card.Description>{data.verifyErrorText}</Card.Description>
 			{:else}
 				<CheckCircle2 class="mx-auto h-12 w-12 text-primary" />
 				<Card.Title class="text-2xl">Email verified</Card.Title>
