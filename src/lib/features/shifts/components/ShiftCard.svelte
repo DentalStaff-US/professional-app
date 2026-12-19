@@ -5,6 +5,7 @@
 	import { payRate } from '$lib/_helpers/hourlyRate';
 	import { isPracticeLocked } from '$lib/_helpers/practiceIdentity';
 	import { formatShiftDate, formatTimeRange, relativeShiftDay } from '../format';
+	import { isCancelledShift } from '../agenda';
 
 	let { shift, action }: { shift: any; action: Snippet } = $props();
 
@@ -22,15 +23,24 @@
 			(locked ? '' : (shift.location?.name ?? ''))
 	);
 	const relative = $derived(relativeShiftDay(day?.date, timezone));
+	// The practice cancelled it after they claimed it: kept for reference, clearly dead.
+	const cancelled = $derived(isCancelledShift(shift));
 </script>
 
-<article class="flex h-full flex-col rounded-xl border bg-card p-5 shadow-card" class:opacity-75={shift.blockedByAvailability}>
+<article
+	class="flex h-full flex-col rounded-xl border bg-card p-5 shadow-card"
+	class:opacity-75={shift.blockedByAvailability && !cancelled}
+	class:border-dashed={cancelled}
+	class:bg-muted={cancelled}
+	class:shadow-none={cancelled}
+	aria-label={cancelled ? 'Cancelled shift' : undefined}
+>
 	<div class="flex items-center justify-between gap-2">
-		<StatusBadge status={day?.status} />
-		{#if relative}<span class="text-sm font-bold text-primary-dark">{relative}</span>{/if}
+		<StatusBadge status={cancelled ? 'CANCELED' : day?.status} />
+		{#if cancelled}<span class="text-sm font-semibold text-muted-foreground">Cancelled by the practice</span>{:else if relative}<span class="text-sm font-bold text-primary-dark">{relative}</span>{/if}
 	</div>
 
-	<h3 class="mt-3 text-h3">{requisition?.disciplineName ?? requisition?.discipline}</h3>
+	<h3 class="mt-3 text-h3" class:line-through={cancelled} class:opacity-60={cancelled}>{requisition?.disciplineName ?? requisition?.discipline}</h3>
 	{#if locked}
 		<p class="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
 			<Lock class="size-3.5" aria-hidden="true" /> Practice shared when you claim
@@ -39,7 +49,7 @@
 		<p class="mt-0.5 text-sm text-muted-foreground">{practice}</p>
 	{/if}
 
-	<ul class="mt-3 flex-1 space-y-1.5 text-sm text-muted-foreground">
+	<ul class="mt-3 flex-1 space-y-1.5 text-sm text-muted-foreground" class:opacity-60={cancelled}>
 		<li class="flex items-start gap-2">
 			<CalendarDays class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 			<span>
@@ -68,7 +78,7 @@
 		{/if}
 	</ul>
 
-	{#if !locked && requisition?.specialInstructions}
+	{#if !locked && !cancelled && requisition?.specialInstructions}
 		<p class="mt-3 rounded-lg bg-muted p-3 text-sm">
 			<span class="font-bold">Important:</span> {requisition.specialInstructions}
 		</p>
@@ -76,3 +86,4 @@
 
 	<div class="mt-4">{@render action()}</div>
 </article>
+

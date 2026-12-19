@@ -2,7 +2,7 @@
 	import { cn } from '$lib/utils';
 	import { formatShiftDate } from '../format';
 
-	export type DayMarks = { open: number; claimed: number; off: number };
+	export type DayMarks = { open: number; claimed: number; cancelled: number; off: number };
 
 	let {
 		days,
@@ -30,6 +30,7 @@
 		const parts = [
 			mark?.open ? `${mark.open} open` : '',
 			mark?.claimed ? `${mark.claimed} claimed` : '',
+			mark?.cancelled ? `${mark.cancelled} cancelled` : '',
 			off.has(date) ? 'day off' : '',
 			mark?.off ? `${mark.off} open on a day you marked off` : ''
 		].filter(Boolean);
@@ -64,10 +65,12 @@
 			<span class="mt-1 flex h-1.5 gap-0.5 md:hidden" aria-hidden="true">
 				{#if mark?.open}<span class="size-1.5 rounded-full bg-status-info-solid"></span>{/if}
 				{#if mark?.claimed}<span class="size-1.5 rounded-full bg-status-positive-solid"></span>{/if}
+				{#if mark?.cancelled}<span class="size-1.5 rounded-full border border-status-neutral-solid"></span>{/if}
 				{#if off.has(date) || mark?.off}<span class="size-1.5 rounded-full bg-status-neutral-solid"></span>{/if}
 			</span>
 			<span class="mt-1 hidden w-full flex-col gap-0.5 text-left text-xs font-semibold md:flex" aria-hidden="true">
 				{#if mark?.claimed}<span class="truncate rounded bg-status-positive-bg px-1.5 py-0.5 text-status-positive-fg">{mark.claimed} claimed</span>{/if}
+				{#if mark?.cancelled}<span class="truncate rounded bg-status-neutral-bg px-1.5 py-0.5 text-status-neutral-fg line-through decoration-1">{mark.cancelled} cancelled</span>{/if}
 				{#if mark?.open}<span class="truncate rounded bg-status-info-bg px-1.5 py-0.5 text-status-info-fg">{mark.open} open</span>{/if}
 				{#if off.has(date) || mark?.off}<span class="truncate rounded bg-status-neutral-bg px-1.5 py-0.5 text-status-neutral-fg">Day off</span>{/if}
 			</span>

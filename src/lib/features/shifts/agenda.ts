@@ -52,14 +52,15 @@ export function monthOf(date: string, offset = 0): { month: string; days: string
 
 export const shiftDate = dateKey;
 
-/** How many open, claimed and marked-off shifts fall on each date. */
-export function dayMarks(shifts: any[]): Map<string, { open: number; claimed: number; off: number }> {
-	const marks = new Map<string, { open: number; claimed: number; off: number }>();
+/** How many open, claimed, cancelled and marked-off shifts fall on each date. */
+export function dayMarks(shifts: any[]): Map<string, { open: number; claimed: number; cancelled: number; off: number }> {
+	const marks = new Map<string, { open: number; claimed: number; cancelled: number; off: number }>();
 	for (const shift of shifts) {
 		const date = dateKey(shift);
 		if (!date) continue;
-		const mark = marks.get(date) ?? { open: 0, claimed: 0, off: 0 };
-		if (isClaimed(shift)) mark.claimed += 1;
+		const mark = marks.get(date) ?? { open: 0, claimed: 0, cancelled: 0, off: 0 };
+		if (isCancelledShift(shift)) mark.cancelled += 1;
+		else if (isClaimed(shift)) mark.claimed += 1;
 		else if (shift.blockedByAvailability) mark.off += 1;
 		else if (shift.recurrenceDay?.status === 'OPEN') mark.open += 1;
 		marks.set(date, mark);
@@ -82,11 +83,14 @@ export function offDays(
 	return new Set(days.filter((date) => date >= today && (blocked.has(date) || !weekdays.has(dayOfWeek(date)))));
 }
 
+/** An opening they can claim: open, and not a cancelled shift of theirs on a day that reopened. */
+export const isOpening = (shift: any): boolean => shift?.recurrenceDay?.status === 'OPEN' && !shift?.workday?.id;
+
 /**
  * A shift the practice or an admin cancelled after this professional claimed it.
- * The workday row is kept (with cancelledAt set) so the shift's own page can
- * explain what happened, but it's no longer theirs: it isn't claimed and it
- * doesn't belong on the calendar.
+ * The workday row is kept (with cancelledAt set). It stays on their calendar for
+ * reference, greyed out and marked cancelled, but it isn't claimed: it doesn't
+ * count as theirs and gets the grey mark, not the green one.
  */
 export const isCancelledShift = (shift: any): boolean =>
 	Boolean(shift?.workday?.id) && (Boolean(shift.workday.cancelledAt) || shift?.recurrenceDay?.status === 'CANCELED');

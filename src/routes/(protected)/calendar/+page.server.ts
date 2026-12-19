@@ -85,22 +85,23 @@ export const load: PageServerLoad = async (event) => {
 				location: w.location,
 				timesheet: w.timesheet ? { adjustedHourlyRate: w.timesheet.adjustedHourlyRate } : null
 			}))
-			// The calendar is the professional's live shifts plus what they can claim.
-			// A shift the practice cancelled stays on its own page (the cancellation
-			// email links there) but leaves the calendar. Dropping it here also lets a
-			// day that was cancelled and then reopened show as an opening again,
-			// instead of the dead workday winning the dedup below.
-			.filter((s) => !isCancelledShift(s))
 		: [];
 
 	// Dedup: the temp endpoint already excludes recurrence days the candidate
 	// claimed (their status flips to FILLED), but belt-and-suspenders against
-	// overlap. Key off recurrenceDay.id.
+	// overlap. Key off recurrenceDay.id. A shift the practice cancelled stays on
+	// the calendar (greyed out) but doesn't hide the same day if it was reopened
+	// and they can claim it again, so it never claims the day in `seen`.
 	const seen = new Set<string>();
 	const merged: RecurrenceDayEntry[] = [];
 	for (const entry of [...workdayRecurrenceDays, ...tempRecurrenceDays] as RecurrenceDayEntry[]) {
 		const id = entry?.recurrenceDay?.id;
-		if (!id || seen.has(id)) continue;
+		if (!id) continue;
+		if (isCancelledShift(entry)) {
+			merged.push(entry);
+			continue;
+		}
+		if (seen.has(id)) continue;
 		seen.add(id);
 		merged.push(entry);
 	}
