@@ -82,4 +82,13 @@ export function offDays(
 	return new Set(days.filter((date) => date >= today && (blocked.has(date) || !weekdays.has(dayOfWeek(date)))));
 }
 
-export const isClaimed = (shift: any): boolean => Boolean(shift?.workday?.id);
+/**
+ * A shift the practice or an admin cancelled after this professional claimed it.
+ * The workday row is kept (with cancelledAt set) so the shift's own page can
+ * explain what happened, but it's no longer theirs: it isn't claimed and it
+ * doesn't belong on the calendar.
+ */
+export const isCancelledShift = (shift: any): boolean =>
+	Boolean(shift?.workday?.id) && (Boolean(shift.workday.cancelledAt) || shift?.recurrenceDay?.status === 'CANCELED');
+
+export const isClaimed = (shift: any): boolean => Boolean(shift?.workday?.id) && !isCancelledShift(shift);
