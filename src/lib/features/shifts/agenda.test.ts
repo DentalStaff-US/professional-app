@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayMarks, groupByDay, isClaimed, monthOf, offDays, weekOf } from './agenda';
+import { dayMarks, groupByDay, isCancelledShift, isClaimed, monthOf, offDays, weekOf } from './agenda';
 
 const shift = (date: string, dayStart = `${date}T12:00:00Z`) => ({
 	recurrenceDay: { date: `${date}T00:00:00.000Z`, dayStart }
@@ -38,6 +38,22 @@ describe('isClaimed', () => {
 		expect(isClaimed({ workday: {} })).toBe(false);
 		expect(isClaimed({})).toBe(false);
 	});
+	it('is not claimed once the practice cancelled it', () => {
+		expect(isClaimed({ workday: { id: 'w1', cancelledAt: '2026-12-01T00:00:00Z' } })).toBe(false);
+		expect(isClaimed({ workday: { id: 'w1' }, recurrenceDay: { status: 'CANCELED' } })).toBe(false);
+	});
+});
+
+describe('isCancelledShift', () => {
+	it('is a claimed shift that was cancelled, by either signal', () => {
+		expect(isCancelledShift({ workday: { id: 'w1', cancelledAt: '2026-12-01T00:00:00Z' } })).toBe(true);
+		expect(isCancelledShift({ workday: { id: 'w1' }, recurrenceDay: { status: 'CANCELED' } })).toBe(true);
+	});
+	it('is not a live shift or an opening', () => {
+		expect(isCancelledShift({ workday: { id: 'w1' }, recurrenceDay: { status: 'FILLED' } })).toBe(false);
+		expect(isCancelledShift({ recurrenceDay: { status: 'CANCELED' } })).toBe(false);
+		expect(isCancelledShift({ workday: {}, recurrenceDay: { status: 'OPEN' } })).toBe(false);
+	});
 });
 
 describe('monthOf', () => {
@@ -67,7 +83,14 @@ describe('dayMarks', () => {
 			on({ blockedByAvailability: true }),
 			{ recurrenceDay: { date: '2026-11-05T00:00:00.000Z', status: 'FILLED' }, workday: { id: 'w' } }
 		]).get('2026-11-05');
-		expect(mark).toEqual({ open: 1, claimed: 1, off: 1 });
+		expect(mark).toEqual({ open: 1, claimed: 1, cancelled: 0, off: 1 });
+	});
+	it('counts a cancelled shift as cancelled (grey), not claimed (green), even once the day reopens', () => {
+		const mark = dayMarks([
+			{ recurrenceDay: { date: '2026-11-05T00:00:00.000Z', status: 'CANCELED' }, workday: { id: 'w', cancelledAt: '2026-11-01' } },
+			{ recurrenceDay: { date: '2026-11-05T00:00:00.000Z', status: 'OPEN' }, workday: { id: 'w2', cancelledAt: '2026-11-01' } }
+		]).get('2026-11-05');
+		expect(mark).toEqual({ open: 0, claimed: 0, cancelled: 2, off: 0 });
 	});
 });
 

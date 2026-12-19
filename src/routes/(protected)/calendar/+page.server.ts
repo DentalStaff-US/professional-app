@@ -11,6 +11,7 @@ import { getCandidateStatus, inactiveAccountMessage } from '$lib/server/candidat
 import { logger } from '$lib/server/logger';
 import { candidateAvailabilitySchema } from '$lib/config/zod-schemas';
 import { todayInBusinessTz } from '$lib/components/availability/availability';
+import { isCancelledShift } from '$features/shifts/agenda';
 
 type RecurrenceDayEntry = any;
 
@@ -88,12 +89,19 @@ export const load: PageServerLoad = async (event) => {
 
 	// Dedup: the temp endpoint already excludes recurrence days the candidate
 	// claimed (their status flips to FILLED), but belt-and-suspenders against
-	// overlap. Key off recurrenceDay.id.
+	// overlap. Key off recurrenceDay.id. A shift the practice cancelled stays on
+	// the calendar (greyed out) but doesn't hide the same day if it was reopened
+	// and they can claim it again, so it never claims the day in `seen`.
 	const seen = new Set<string>();
 	const merged: RecurrenceDayEntry[] = [];
 	for (const entry of [...workdayRecurrenceDays, ...tempRecurrenceDays] as RecurrenceDayEntry[]) {
 		const id = entry?.recurrenceDay?.id;
-		if (!id || seen.has(id)) continue;
+		if (!id) continue;
+		if (isCancelledShift(entry)) {
+			merged.push(entry);
+			continue;
+		}
+		if (seen.has(id)) continue;
 		seen.add(id);
 		merged.push(entry);
 	}

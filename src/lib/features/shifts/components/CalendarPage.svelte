@@ -15,7 +15,7 @@
 	import ClaimShiftSheet from './ClaimShiftSheet.svelte';
 	import ShiftCard from './ShiftCard.svelte';
 	import CalendarGrid from './CalendarGrid.svelte';
-	import { dayMarks, groupByDay, isClaimed, monthOf, offDays, shiftDate, weekOf } from '../agenda';
+	import { dayMarks, groupByDay, isCancelledShift, isClaimed, isOpening, monthOf, offDays, shiftDate, weekOf } from '../agenda';
 	import { formatShiftDate } from '../format';
 
 	type Filter = 'ALL' | 'OPEN' | 'CLAIMED';
@@ -61,7 +61,7 @@
 	const filtered = $derived(
 		recurrenceDays.filter((shift) =>
 			filter === 'OPEN'
-				? shift.recurrenceDay?.status === 'OPEN'
+				? isOpening(shift)
 				: filter === 'CLAIMED'
 					? isClaimed(shift)
 					: true
@@ -256,6 +256,7 @@
 			<ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground" aria-label="Legend">
 				<li class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-status-info-solid" aria-hidden="true"></span> Open</li>
 				<li class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-status-positive-solid" aria-hidden="true"></span> Claimed</li>
+				<li class="flex items-center gap-1.5"><span class="size-2 rounded-full border border-status-neutral-solid" aria-hidden="true"></span> Cancelled</li>
 				<li class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-status-neutral-solid" aria-hidden="true"></span> Day off</li>
 			</ul>
 		</section>
@@ -282,11 +283,13 @@
 							<h2 class="mb-3 text-h3">{day.date === today ? 'Today' : formatShiftDate(`${day.date}T00:00:00Z`)}</h2>
 						{/if}
 						<ul class="grid gap-4 md:grid-cols-2">
-							{#each day.shifts as shift (shift.recurrenceDay.id)}
+							{#each day.shifts as shift (shift.workday?.id ?? shift.recurrenceDay.id)}
 								<li>
 									<ShiftCard {shift}>
 										{#snippet action()}
-											{#if isClaimed(shift)}
+											{#if isCancelledShift(shift)}
+												<Button href={`/my-shifts/${shift.workday.id}`} variant="outline" size="lg" class="w-full">See what happened</Button>
+											{:else if isClaimed(shift)}
 												<Button href={`/my-shifts/${shift.workday.id}`} size="lg" class="w-full">View shift</Button>
 											{:else}
 												<Button variant="outline" size="lg" class="w-full" on:click={() => openShift(shift)}>View details</Button>
