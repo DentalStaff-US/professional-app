@@ -11,6 +11,7 @@ import { getCandidateStatus, inactiveAccountMessage } from '$lib/server/candidat
 import { logger } from '$lib/server/logger';
 import { candidateAvailabilitySchema } from '$lib/config/zod-schemas';
 import { todayInBusinessTz } from '$lib/components/availability/availability';
+import { isCancelledShift } from '$features/shifts/agenda';
 
 type RecurrenceDayEntry = any;
 
@@ -84,6 +85,12 @@ export const load: PageServerLoad = async (event) => {
 				location: w.location,
 				timesheet: w.timesheet ? { adjustedHourlyRate: w.timesheet.adjustedHourlyRate } : null
 			}))
+			// The calendar is the professional's live shifts plus what they can claim.
+			// A shift the practice cancelled stays on its own page (the cancellation
+			// email links there) but leaves the calendar. Dropping it here also lets a
+			// day that was cancelled and then reopened show as an opening again,
+			// instead of the dead workday winning the dedup below.
+			.filter((s) => !isCancelledShift(s))
 		: [];
 
 	// Dedup: the temp endpoint already excludes recurrence days the candidate
