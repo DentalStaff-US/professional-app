@@ -1,5 +1,16 @@
 import { dev } from '$app/environment';
-export const BASE_URL = dev ? 'http://localhost:5173' : 'https://app.dtstaffingsolutions.com';
+import { env } from '$env/dynamic/public';
+
+/**
+ * This app's own origin: Better Auth builds verification and password-reset
+ * links from it, and email templates link back to it. Staging must set
+ * PUBLIC_BASE_URL to its own URL, or every link it emails opens production
+ * (which rejects it: different secret, different database). Unset in a
+ * deployment = production, so prod is unaffected.
+ */
+export const BASE_URL = (
+	env.PUBLIC_BASE_URL?.trim() || (dev ? 'http://localhost:5173' : 'https://app.dtstaffingsolutions.com')
+).replace(/\/+$/, '');
 export const APP_NAME = 'Dental Temps Staffing Solutions';
 export const CONTACT_EMAIL = 'dtss@dtstaffingsolutions.com';
 export const DOMAIN = 'https://app.dtstaffingsolutions.com';

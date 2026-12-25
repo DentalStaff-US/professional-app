@@ -34,6 +34,7 @@
 	import type { AffiliateOverview } from '../affiliateCard';
 	import { needsAttention } from '../attention';
 	import WorkPreferenceBanner from '$lib/components/workPreference/WorkPreferenceBanner.svelte';
+	import { WagesDueCard, type ProWagesSummary } from '$features/wages';
 
 	const OPEN_SHIFTS_SHOWN = 6;
 
@@ -48,7 +49,8 @@
 		workPreference,
 		claimForm,
 		affiliateStatus,
-		nudges = []
+		nudges = [],
+		wages = null
 	}: {
 		firstName?: string | null;
 		workdays: any[];
@@ -61,7 +63,14 @@
 		claimForm: any;
 		affiliateStatus?: AffiliateOverview | null;
 		nudges?: HomeNudge[];
+		wages?: ProWagesSummary | null;
 	} = $props();
+
+	// Owed money is the first thing on Home; hidden only for someone who has
+	// never had an approved or submitted timesheet.
+	const showWages = $derived(
+		!!wages && (wages.due.totalCents > 0 || wages.awaitingApproval.timesheets > 0 || wages.paid.years.length > 1 || wages.paid.totalCents > 0)
+	);
 
 	let selectedShift = $state<any>(null);
 	let sheetOpen = $state(false);
@@ -99,6 +108,8 @@
 			<a href={nudge.href} class="mt-1 block min-h-11 py-2 font-bold underline">{nudge.action}</a>
 		</Notice>
 	{/each}
+
+	{#if showWages && wages}<WagesDueCard {wages} />{/if}
 
 	<InstallPrompt hasClaimed={workdays.length > 0} />
 

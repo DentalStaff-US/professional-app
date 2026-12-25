@@ -85,6 +85,7 @@
 		"lucide-svelte": "^0.297.0",
 		"mode-watcher": "^0.1.2",
 		"nodemailer": "^6.9.7",
+		"openapi-fetch": "^0.17.0",
 		"oslo": "^1.1.2",
 		"pg": "^8.11.3",
 		"posthog-js": "^1.373.4",

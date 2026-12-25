@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Briefcase, Calendar, Clipboard, FileText, Gift, LifeBuoy } from 'lucide-svelte';
+	import { Briefcase, Calendar, Clipboard, FileText, Gift, LifeBuoy, Wallet } from 'lucide-svelte';
 	import { affiliateLink, type AffiliateStatus } from '../quickLinks';
 
 	let {
@@ -13,6 +13,7 @@
 		{ href: '/settings/resume', label: 'Update resume', icon: FileText },
 		{ href: '/calendar', label: 'Shift calendar', icon: Calendar },
 		{ href: '/timesheets', label: 'Timesheets', icon: Clipboard },
+		{ href: '/wages', label: 'Wages', icon: Wallet },
 		...(affiliate ? [{ ...affiliate, icon: Gift }] : [])
 	]);
 	const item =

@@ -16,4 +16,5 @@
 	claimForm={data.claimForm}
 	affiliateStatus={data.affiliateStatus}
 	nudges={data.nudges}
+	wages={data.wages}
 />
